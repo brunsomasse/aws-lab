@@ -1,0 +1,21 @@
+version: 0.2
+
+phases:
+  install:
+    runtime-versions:
+      nodejs: 22
+  build:
+    commands:
+      - echo "Packaging abs-web-app..."
+      - cd apps/abs-web-app
+      - chmod +x run.sh
+      - zip -r ../../abs-web-app.zip index.js index.html package.json run.sh
+      - cd ../..
+  post_build:
+    commands:
+      - echo "Syncing files to S3..."
+      - aws s3 sync apps/abs-web-app/ s3://abs-bucket-eu-north-1/abs-web-app/ --delete --region eu-north-1
+      - echo "Updating Lambda function abs-web-function..."
+      - aws lambda update-function-code --function-name abs-web-function --zip-file fileb://abs-web-app.zip --region eu-north-1
+      - aws lambda wait function-updated-v2 --function-name abs-web-function --region eu-north-1
+      - echo "Deployment complete!"

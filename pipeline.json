@@ -1,0 +1,54 @@
+{
+  "pipeline": {
+    "name": "abs-web-pipeline",
+    "roleArn": "arn:aws:iam::971290362576:role/abs-codepipeline-role",
+    "artifactStore": {
+      "type": "S3",
+      "location": "abs-bucket-eu-north-1"
+    },
+    "stages": [
+      {
+        "name": "Source",
+        "actions": [
+          {
+            "name": "GitHubSource",
+            "actionTypeId": {
+              "category": "Source",
+              "owner": "AWS",
+              "provider": "CodeStarSourceConnection",
+              "version": "1"
+            },
+            "runOrder": 1,
+            "configuration": {
+              "ConnectionArn": "arn:aws:codeconnections:eu-north-1:971290362576:connection/8cfdb11e-951e-44b5-95c6-368a391f6e0a",
+              "FullRepositoryId": "brunsomasse/aws-lab",
+              "BranchName": "main",
+              "DetectChanges": "true"
+            },
+            "outputArtifacts": [{ "name": "SourceArtifact" }]
+          }
+        ]
+      },
+      {
+        "name": "BuildAndDeploy",
+        "actions": [
+          {
+            "name": "CodeBuildDeploy",
+            "actionTypeId": {
+              "category": "Build",
+              "owner": "AWS",
+              "provider": "CodeBuild",
+              "version": "1"
+            },
+            "runOrder": 1,
+            "configuration": {
+              "ProjectName": "abs-web-build"
+            },
+            "inputArtifacts": [{ "name": "SourceArtifact" }]
+          }
+        ]
+      }
+    ],
+    "version": 1
+  }
+}

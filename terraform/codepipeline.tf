@@ -10,8 +10,6 @@ variable "github_branch" {
   default     = "main"
 }
 
-data "aws_caller_identity" "current" {}
-
 resource "aws_codeconnections_connection" "github" {
   name          = "${var.prefix}-github"
   provider_type = "GitHub"
@@ -155,7 +153,7 @@ resource "aws_codebuild_project" "frontend_build" {
           commands = [
             "echo Logging in to Amazon ECR...",
             "aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $(echo $ECR_REPOSITORY_URI | cut -d'/' -f1)",
-            "IMAGE_TAG=${CODEBUILD_RESOLVED_SOURCE_VERSION:0:8}"
+            "IMAGE_TAG=$${CODEBUILD_RESOLVED_SOURCE_VERSION:0:8}"
           ]
         }
         build = {

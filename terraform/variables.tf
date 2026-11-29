@@ -63,3 +63,9 @@ variable "db_admin_username" {
   type        = string
   default     = "admin"
 }
+
+variable "ssh_cidr" {
+  description = "CIDR block authorized for SSH access on port 22"
+  type        = string
+  default     = "127.0.0.1/32"
+}

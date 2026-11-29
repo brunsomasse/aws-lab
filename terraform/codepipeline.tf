@@ -35,6 +35,8 @@ resource "aws_s3_bucket_lifecycle_configuration" "pipeline_artifacts" {
     id     = "expire-old-artifacts"
     status = "Enabled"
 
+    filter {}
+
     expiration {
       days = 14
     }
@@ -297,7 +299,7 @@ resource "aws_codepipeline" "frontend" {
       name             = "GitHub_Source"
       category         = "Source"
       owner            = "AWS"
-      provider         = "CodeConnections"
+      provider         = "CodeStarSourceConnection"
       version          = "1"
       output_artifacts = ["source_output"]
 

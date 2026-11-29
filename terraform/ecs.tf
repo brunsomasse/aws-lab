@@ -77,11 +77,11 @@ resource "aws_security_group" "ecs_frontend" {
   vpc_id      = aws_vpc.main.id
 
   ingress {
-    description = "HTTP container traffic"
-    from_port   = var.container_port
-    to_port     = var.container_port
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    description     = "HTTP container traffic"
+    from_port       = var.container_port
+    to_port         = var.container_port
+    protocol        = "tcp"
+    security_groups = [aws_security_group.alb.id]
   }
 
   egress {
@@ -134,6 +134,14 @@ resource "aws_ecs_service" "frontend" {
   task_definition = aws_ecs_task_definition.frontend.arn
   desired_count   = 1
   launch_type     = "FARGATE"
+
+  load_balancer {
+    target_group_arn = aws_lb_target_group.frontend.arn
+    container_name   = "minigolf-frontend"
+    container_port   = var.container_port
+  }
+
+  depends_on = [aws_lb_listener.http]
 
   network_configuration {
     subnets          = [aws_subnet.public.id]

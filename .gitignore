@@ -2,3 +2,9 @@ node_modules/
 .DS_Store
 *.zip
 .env
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+tfplan
+*.tfvars

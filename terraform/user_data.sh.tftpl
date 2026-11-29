@@ -1,0 +1,135 @@
+#!/bin/bash
+set -euo pipefail
+
+dnf update -y
+dnf install -y nginx nodejs
+
+mkdir -p /etc/ssl/certs
+curl -fsSL https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem -o /etc/ssl/certs/global-bundle.pem
+chmod 644 /etc/ssl/certs/global-bundle.pem
+
+mkdir -p /var/www/minigolf
+cat << 'HTML' > /var/www/minigolf/index.html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UMB Live Minigolf Leaderboard</title>
+</head>
+<body>
+  <h1>UMB Live Minigolf Tournament &amp; Leaderboard</h1>
+  <p>Service provisioned via Terraform in ${aws_region}.</p>
+</body>
+</html>
+HTML
+
+mkdir -p /opt/minigolf-api
+cat << 'JSON' > /opt/minigolf-api/package.json
+{
+  "name": "umb-minigolf-api",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "server.js",
+  "dependencies": {
+    "@aws-sdk/client-ssm": "^3.600.0",
+    "express": "^4.19.2",
+    "mysql2": "^3.11.0"
+  }
+}
+JSON
+
+cat << 'JS' > /opt/minigolf-api/server.js
+import fs from "node:fs";
+import express from "express";
+import mysql from "mysql2/promise";
+import { SSMClient, GetParametersCommand } from "@aws-sdk/client-ssm";
+
+const REGION = "${aws_region}";
+const PREFIX = "/${prefix}/db";
+const ssm = new SSMClient({ region: REGION });
+
+async function loadDbConfig() {
+  const names = [`$${PREFIX}/host`, `$${PREFIX}/name`, `$${PREFIX}/user`, `$${PREFIX}/password`];
+  const res = await ssm.send(new GetParametersCommand({ Names: names, WithDecryption: true }));
+  const map = Object.fromEntries((res.Parameters || []).map((p) => [p.Name, p.Value]));
+  return {
+    host: map[`$${PREFIX}/host`],
+    database: map[`$${PREFIX}/name`],
+    user: map[`$${PREFIX}/user`],
+    password: map[`$${PREFIX}/password`],
+    ssl: { ca: fs.readFileSync("/etc/ssl/certs/global-bundle.pem", "utf8") },
+    waitForConnections: true,
+    connectionLimit: 10
+  };
+}
+
+const app = express();
+app.use(express.json());
+
+let pool;
+
+app.get("/api/health", async (_req, res) => {
+  try {
+    const [rows] = await pool.query("SELECT 1 AS ok");
+    res.json({ status: "healthy", db: rows[0].ok === 1, region: REGION });
+  } catch (err) {
+    res.status(500).json({ status: "unhealthy", error: err.message });
+  }
+});
+
+(async () => {
+  const dbConfig = await loadDbConfig();
+  pool = mysql.createPool(dbConfig);
+  app.listen(3001, "127.0.0.1", () => {
+    console.log("UMB Minigolf API listening on 127.0.0.1:3001");
+  });
+})();
+JS
+
+cd /opt/minigolf-api && npm install --omit=dev
+
+cat << 'UNIT' > /etc/systemd/system/minigolf-api.service
+[Unit]
+Description=UMB Live Minigolf Express API
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/minigolf-api
+ExecStart=/usr/bin/node /opt/minigolf-api/server.js
+Restart=always
+RestartSec=3
+Environment=NODE_ENV=production
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+cat << 'NGINX' > /etc/nginx/conf.d/minigolf.conf
+server {
+    listen 80 default_server;
+    server_name _;
+
+    root /var/www/minigolf;
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:3001;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+NGINX
+
+rm -f /etc/nginx/conf.d/default.conf
+systemctl daemon-reload
+systemctl enable --now minigolf-api.service
+systemctl enable --now nginx

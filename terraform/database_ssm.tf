@@ -22,7 +22,9 @@ resource "aws_db_subnet_group" "main" {
 resource "aws_db_instance" "mysql" {
   identifier              = "${var.prefix}-db-001"
   engine                  = "mysql"
-  engine_version          = "8.0"
+  engine_version              = "8.4.13"
+  allow_major_version_upgrade = true
+  apply_immediately           = true
   instance_class          = var.db_instance_class
   allocated_storage       = 20
   storage_type            = "gp3"

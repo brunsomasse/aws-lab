@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ABS — Lambda Web Function</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0f1b2a;
+      font-family: "Amazon Ember", "Helvetica Neue", Roboto, Arial, sans-serif;
+      color: #d1d5db;
+      padding: 1.5rem;
+    }
+    .panel {
+      max-width: 48rem;
+      width: 100%;
+      background: #1a2332;
+      border: 1px solid #414d5c;
+      border-radius: 1rem;
+      overflow: hidden;
+    }
+    .panel-header {
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid #414d5c;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .panel-header h1 {
+      font-size: 1.125rem;
+      color: #fff;
+      font-weight: 700;
+    }
+    .badge {
+      background: #232f3e;
+      color: #539fe5;
+      border: 1px solid #414d5c;
+      border-radius: 999px;
+      padding: 0.2rem 0.65rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .panel-body {
+      padding: 1.5rem;
+    }
+    .panel-body p {
+      line-height: 1.6;
+      margin-bottom: 0.75rem;
+    }
+    code {
+      background: #232f3e;
+      color: #539fe5;
+      padding: 0.125rem 0.5rem;
+      border-radius: 0.25rem;
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <div class="panel-header">
+      <h1>ABS — Ayetobi Brun Somasse</h1>
+      <span class="badge">eu-north-1</span>
+    </div>
+    <div class="panel-body">
+      <p>Stored in <strong>Amazon S3</strong> (<code>abs-bucket-eu-north-1</code>) for your ABS Web Function.</p>
+      <p>Try <code>?name=ABS</code> on <code>/</code> or inspect JSON at <code>/abs</code> and <code>/hello-world</code>.</p>
+    </div>
+  </div>
+</body>
+</html>

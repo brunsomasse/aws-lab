@@ -148,6 +148,10 @@ resource "aws_ecs_service" "frontend" {
     security_groups  = [aws_security_group.ecs_frontend.id]
     assign_public_ip = true
   }
+
+  lifecycle {
+    ignore_changes = [task_definition]
+  }
 }
 
 output "ecr_repository_url" {

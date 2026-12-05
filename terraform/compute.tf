@@ -44,4 +44,8 @@ resource "aws_instance" "web" {
   tags = {
     Name = "${var.prefix}-web-001"
   }
+
+  lifecycle {
+    ignore_changes = [ami]
+  }
 }

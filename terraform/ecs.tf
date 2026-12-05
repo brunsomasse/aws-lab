@@ -1,7 +1,7 @@
 variable "container_port" {
   description = "Port exposed by the Minigolf-App container"
   type        = number
-  default     = 80
+  default     = 8080
 }
 
 variable "container_arch" {

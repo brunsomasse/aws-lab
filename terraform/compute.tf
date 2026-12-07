@@ -16,6 +16,7 @@ data "aws_ami" "al2023" {
 resource "aws_instance" "web" {
   ami                         = data.aws_ami.al2023.id
   instance_type               = var.ec2_instance_type
+  key_name                    = "abs-eu-north-1-key"
   subnet_id                   = aws_subnet.public.id
   vpc_security_group_ids      = [aws_security_group.web.id]
   iam_instance_profile        = aws_iam_instance_profile.ec2_profile.name
